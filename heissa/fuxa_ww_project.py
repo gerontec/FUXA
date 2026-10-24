@@ -86,7 +86,7 @@ EN = {
     'Modus': 'Mode', 'Kältemittel R290 (Propan)': 'Refrigerant R290 (propane)',
     'Heizung 6 h (Grafana) ▸': 'Heating 6 h (Grafana) ▸', 'JAZ': 'SPF', 'Puffer': 'Buffer', 'WP-Fühler': 'HP sensor',
     'WW-Boiler': 'DHW boiler', 'Puffer-Wendel': 'Buffer coil', 'Solar-Wendel': 'Solar coil', 'WW-Zapfung': 'DHW tap',
-    'Kaltwasser': 'Cold water', 'WW gezapft': 'DHW tapped', 'WW-Pumpe': 'DHW pump', 'Zenner-VL': 'Zenner flow',
+    'Kaltwasser': 'Cold water', 'WW gezapft': 'DHW tapped', 'WW-Pumpe': 'DHW pump', 'HK-Pumpe': 'Heating pump', 'Zenner-VL': 'Zenner flow',
     'Kessel': 'Vessel', 'VL nach Wendel': 'Flow after coil', 'Heizkreise': 'Heating circuits',
     '3 Wohnungen': '3 apartments', 'Batterie (Dyness) ▸': 'Battery (Dyness) ▸', 'Energieklasse C': 'EU energy class C', 'Höhe 1988 mm': 'height 1988 mm', '856 L · Verlust 128 W': '856 L · loss 128 W', 'Zenner gesamt': 'Zenner total', 'VL': 'Sup', 'RL': 'Ret', 'Zenner-RL': 'Zenner return',
     'Solarthermie': 'Solar thermal', 'WarmWasser Anteil': 'DHW share', '· Heizkreise': '· circuits',
@@ -98,7 +98,7 @@ EN = {
     'von': 'of', 'Leistung': 'Power', '+ laden · − entladen': '+ charging · − discharging', 'Spannung': 'Voltage',
     'Strom': 'Current', 'Temperatur': 'Temperature', 'Ladegrenze': 'Charge limit', 'Entladegrenze': 'Discharge limit',
     'Zellen': 'Cells', 'Zelle max': 'Cell max', 'Zelle min': 'Cell min', 'Spreizung': 'Spread', 'Temp max': 'Temp max',
-    'Zustand': 'Health', 'Zyklen': 'Cycles', 'Module': 'Modules', '× 16 Zellen': '× 16 cells',
+    'Zustand': 'Health', 'Zwangsladung': 'Force charge', 'h bis leer': 'h to empty', 'Zyklen': 'Cycles', 'Module': 'Modules', '× 16 Zellen': '× 16 cells',
     'Verlauf (dyness.php) ▸': 'History (dyness.php) ▸', 'Kunde Bob, Bobingen · LFP-Stapel': 'Customer Bob, Bobingen · LFP stack',
     'Hybrid-WR 3~ 20 kW': 'Hybrid inverter 3~ 20 kW', 'Netz': 'Grid', 'Verbrauch': 'Load', 'heute': 'today', 'Bezug heute': 'Import today',
     'Einspeisung heute': 'Export today', 'Haus': 'House', 'Akku heute': 'Battery today', 'kWh geladen': 'kWh charged',
@@ -157,6 +157,16 @@ def coil(xc, y0, y1, hw, turns):
         f = i / 240
         p.append(f'{round(xc + hw * math.sin(f * turns * 2 * math.pi), 1)},{round(y0 + (y1 - y0) * f, 1)}')
     return 'M' + ' L'.join(p)
+
+
+def pump(xc, yc, key, direction, r=13):
+    """Circulation pump symbol: circle green while key is 1 (running), triangle points in flow direction."""
+    shape('circle', {'cx': xc, 'cy': yc, 'r': r, 'fill': '#0f1c2b', 'stroke': STROKE, 'stroke-width': 1.5}, key,
+          [{'type': 2, 'min': 0, 'max': 0, 'color': '#0f1c2b', 'stroke': ''}, {'type': 2, 'min': 1, 'max': 1, 'color': '#22a35a', 'stroke': ''}])
+    a = r * 0.6
+    tri = {'up': f'M{xc},{yc - a} L{xc - a},{yc + a * 0.7} L{xc + a},{yc + a * 0.7} Z',
+           'down': f'M{xc},{yc + a} L{xc - a},{yc - a * 0.7} L{xc + a},{yc - a * 0.7} Z'}[direction]
+    shape('path', {'d': tri, 'fill': STROKE, 'stroke': 'none'})
 
 
 def image(x, y, w, h, base_url, key, states):
@@ -355,14 +365,13 @@ shape('line', {'x1': 820, 'y1': 265, 'x2': 845, 'y2': 265, 'stroke': STROKE})
 text(852, 260, 'WW gezapft')
 value(852, 284, 'dhw_temp', '°C', 1)
 value(852, 304, 'dhw_temp_rate', 'K/h (30 min)', 1, 13, 'normal', fill=MUTED)
-shape('circle', {'cx': 862, 'cy': 560, 'r': 8, 'fill': MUTED}, 'dhw_pump_on',
-      [{'type': 2, 'min': 0, 'max': 0, 'color': MUTED, 'stroke': ''}, {'type': 2, 'min': 1, 'max': 1, 'color': '#22a35a', 'stroke': ''}])
-text(876, 565, 'WW-Pumpe', 13, fill=MUTED)
 
 # primary series loop
 pipe('M470,290 L560,290 L560,130 L720,130 L720,245', 'zenner_supply_temp')
 shape('circle', {'cx': 640, 'cy': 130, 'r': 7, 'fill': ZEN, 'stroke': STROKE})
 text(634, 114, 'Zenner-VL', anchor='end')
+pump(560, 210, 'dhw_pump_on', 'up')
+text(540, 215, 'WW-Pumpe', 13, anchor='end', fill=MUTED)
 value(640, 114, 'zenner_supply_temp', '°C · DN25', None, 15, 'normal')
 pipe('M720,445 L720,460 M720,460 L1240,460 L1240,335 L1290,335', 'heating_supply_temp')
 shape('rect', {'x': 845, 'y': 432, 'width': 60, 'height': 56, 'rx': 6, 'fill': BOILER, 'stroke': STROKE, 'stroke-width': 1.2},
@@ -394,6 +403,8 @@ text(890, 725, 'RL' if LANG == 'de' else 'Return', anchor='end')
 value(896, 725, 'zenner_return_temp', '°C (Zenner)', None, 15, 'normal')
 shape('circle', {'cx': 1380, 'cy': 600, 'r': 7, 'fill': ZEN, 'stroke': STROKE})
 text(1394, 605, 'Zenner-RL', 13, fill=MUTED)
+pump(1380, 410, 'heating_pump_on', 'down')
+text(1360, 415, 'HK-Pumpe', 13, anchor='end', fill=MUTED)
 
 # solar
 box(1080, 580, 230, 100, SOL)
@@ -463,9 +474,15 @@ value(330, 698, 'dy_soc', '%', None, 22, anchor='middle')
 box(410, 120, 330, 250, '#0f2a1c', 10)
 text(430, 150, 'Ladezustand', 15, fill=MUTED)
 value(430, 200, 'dy_soc', '%', None, 44)
+# SOC extremes of the last 24 h with the time first reached (YYYYMMDD-hh:mm from dyness_api.php)
+text(600, 150, '24 h', 13, fill=MUTED)
+for i, (lab, key) in enumerate([('max', 'soc_max_24h'), ('min', 'soc_min_24h')]):
+    text(600, 175 + i * 44, lab, 13, fill=MUTED)
+    value(640, 175 + i * 44, 'dy_' + key, '%', None, 15)
+    value(600, 194 + i * 44, 'dy_' + key + '_time', '', None, 13, 'normal', fill=MUTED)
 value(430, 240, 'dy_remaining_kwh', 'kWh', 1, 20, 'normal')
-text(560, 240, 'von', 15, fill=MUTED)
-value(595, 240, 'dy_rated_kwh', 'kWh', 2, 15, 'normal', fill=MUTED)
+text(430, 264, 'von', 15, fill=MUTED)
+value(462, 264, 'dy_rated_kwh', 'kWh', 2, 15, 'normal', fill=MUTED)
 text(430, 290, 'Leistung', 15, fill=MUTED)
 shape('circle', {'cx': 440, 'cy': 330, 'r': 9, 'fill': MUTED}, 'dy_battery_power_kw',
       [{'type': 2, 'min': -1000, 'max': -0.05, 'color': ORANGE, 'stroke': ''}, {'type': 2, 'min': -0.05, 'max': 0.05, 'color': MUTED, 'stroke': ''},
@@ -496,14 +513,26 @@ box(1130, 400, 330, 50, '#111827', 8)
 text(1295, 431, 'Verlauf (dyness.php) ▸', 15, 'bold', 'middle')
 click_tile(1130, 400, 330, 50, 'dyness_history',
            {'action': 'oncard', 'actparam': 'https://heissa.de/web1/dyness.php', 'actoptions': {'width': 1100, 'height': 700, 'newTab': False}})
-box(1130, 470, 330, 150, '#1c1c2a', 10)
+box(1130, 470, 330, 175, '#1c1c2a', 10)
 text(1150, 500, 'Zustand', 15, 'bold')
 for i, (lab, key, unit) in enumerate([('SOH', 'dy_soh', '%'), ('Zyklen', 'dy_cycle_count', ''), ('Module', 'dy_box_count', '× 16 Zellen')]):
-    text(1150, 535 + i * 30, lab, 15, fill=MUTED)
-    value(1260, 535 + i * 30, key, unit, None, 17)
-text(1130, 650, 'Kunde Bob, Bobingen · LFP-Stapel', 13, fill=MUTED)
-text(1130, 672, 'API: heissa.de/web1/dyness_api.php', 13, fill=MUTED)
-text(1130, 694, '+ heissa.de/web1/sofar_api.php', 13, fill=MUTED)
+    text(1150, 530 + i * 26, lab, 15, fill=MUTED)
+    value(1260, 530 + i * 26, key, unit, None, 17)
+# last force charge (TOU): charging at the SOC floor while drawing > 0.9 kW from the grid (detected in dyness_api.php); dot orange while active
+text(1150, 608, 'Zwangsladung', 15, fill=MUTED)
+value(1260, 608, 'dy_last_force_charge_time', '', None, 15)
+shape('circle', {'cx': 1440, 'cy': 603, 'r': 7, 'fill': MUTED}, 'dy_force_charge_active',
+      [{'type': 2, 'min': 0, 'max': 0, 'color': MUTED, 'stroke': ''}, {'type': 2, 'min': 1, 'max': 1, 'color': ORANGE, 'stroke': ''}])
+# standby self discharge of the BMS and hours until empty without PV/charging (deep discharge risk); dot red < 48 h, orange < 96 h
+text(1150, 634, 'Standby', 15, fill=MUTED)
+value(1260, 634, 'dy_standby_drain_w', 'W', None, 15)
+value(1310, 634, 'dy_standby_hours_to_empty', 'h bis leer', None, 15)
+shape('circle', {'cx': 1440, 'cy': 629, 'r': 7, 'fill': MUTED}, 'dy_standby_hours_to_empty',
+      [{'type': 2, 'min': 0, 'max': 48, 'color': '#ef4444', 'stroke': ''}, {'type': 2, 'min': 48, 'max': 96, 'color': ORANGE, 'stroke': ''},
+       {'type': 2, 'min': 96, 'max': 100000, 'color': GREEN, 'stroke': ''}])
+text(1130, 662, 'Kunde Bob, Bobingen · LFP-Stapel', 13, fill=MUTED)
+text(1130, 684, 'API: heissa.de/web1/dyness_api.php', 13, fill=MUTED)
+text(1130, 706, '+ heissa.de/web1/sofar_api.php', 13, fill=MUTED)
 
 # Sofar HYD 20KTL-3PH hybrid inverter (drawn): white housing, dark display panel, heat sink fins
 INV_X, INV_Y = 450, 410
