@@ -94,7 +94,7 @@ EN = {
         'DHW = total × (flow − vessel) / (flow − return) · buffer + solar = DHW + HC',
     'Flow Ø 30 Tage': 'Flow Ø 30 days',
     'Dyness OpenAPI, alle 10 min': 'Dyness OpenAPI, every 10 min',
-    '◂ Wärmepumpe': '◂ Heat pump', 'STACK100 · 13 Module': 'STACK100 · 13 modules', 'Ladezustand': 'State of charge',
+    '◂ Wärmepumpe': '◂ Heat pump', 'Victron (Venus) ▸': 'Victron (Venus) ▸', 'STACK100 · 13 Module': 'STACK100 · 13 modules', 'Ladezustand': 'State of charge',
     'von': 'of', 'Leistung': 'Power', '+ laden · − entladen': '+ charging · − discharging', 'Spannung': 'Voltage',
     'Strom': 'Current', 'Temperatur': 'Temperature', 'Ladegrenze': 'Charge limit', 'Entladegrenze': 'Discharge limit',
     'Zellen': 'Cells', 'Zelle max': 'Cell max', 'Zelle min': 'Cell min', 'Spreizung': 'Spread', 'Temp max': 'Temp max',
@@ -300,6 +300,10 @@ def click_tile(x, y, w, h, name, event):
 box(600, 64, 180, 28, '#0f2a1c', 6)
 text(690, 83, 'Batterie (Dyness) ▸', 13, 'bold', 'middle', '#4ade80')
 click_tile(600, 64, 180, 28, 'nav_dyness', {'action': 'onOpenTab', 'actparam': 'https://fuxadyness.heissa.de/', 'actoptions': {'newTab': False}})
+# backlink to venus.heissa.de (its heat pump tile links here)
+box(800, 64, 180, 28, '#1e1b3a', 6)
+text(890, 83, 'Victron (Venus) ▸', 13, 'bold', 'middle', '#c4b5fd')
+click_tile(800, 64, 180, 28, 'nav_venus', {'action': 'onOpenTab', 'actparam': 'https://venus.heissa.de/', 'actoptions': {'newTab': False}})
 text(372, 154, 'CEE 400 V', 14, 'bold')
 text(372, 172, '3~ L1 L2 L3 N PE', 11, fill=MUTED)
 
