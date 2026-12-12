@@ -44,7 +44,7 @@ keys = list(api['values']) if api else []
 tags = {}
 for k in keys:
     v = api['values'][k]['value']
-    typ = 'boolean' if isinstance(v, bool) else 'number'
+    typ = 'boolean' if isinstance(v, bool) else 'string' if isinstance(v, str) else 'number'
     tags['t_' + k] = {'id': 't_' + k, 'name': k, 'label': k, 'type': typ, 'address': f'values:{k}:value',
                       'description': api['values'][k]['description'], 'daq': {'enabled': False, 'interval': 60, 'changed': True}}
 tags['t_timestamp'] = {'id': 't_timestamp', 'name': 'timestamp', 'label': 'timestamp', 'type': 'string', 'address': 'timestamp',
@@ -85,13 +85,15 @@ EN = {
     'Platten-WT': 'Plate HX', 'Kondensator': 'Condenser', 'Verdichter': 'Compressor', 'Heißgas': 'Hot gas',
     'Modus': 'Mode', 'Kältemittel R290 (Propan)': 'Refrigerant R290 (propane)',
     'Heizung 6 h (Grafana) ▸': 'Heating 6 h (Grafana) ▸', 'JAZ': 'SPF', 'Puffer': 'Buffer', 'WP-Fühler': 'HP sensor',
-    'WW-Boiler': 'DHW boiler', 'Puffer-Wendel': 'Buffer coil', 'Solar-Wendel': 'Solar coil', 'WW-Zapfung': 'DHW tap',
+    'WW-Boiler': 'DHW boiler', 'Puffer-Wendel': 'Buffer coil', 'Solar-Wendel': 'Solar coil', 'Wendel oben': 'Upper coil', 'Wendel unten': 'Lower coil',
+    'Heizstab 3×1,5 kW': 'Immersion heater 3×1.5 kW', 'Bimetall-Thermostat': 'bimetal thermostat', 'Schaltungen / 24 h': 'switch-ons / 24 h',
+    'Solarthermie abgebaut 12/2026 · untere Wendel in Reihe': 'Solar thermal removed 12/2026 · lower coil in series', 'WW-Zapfung': 'DHW tap',
     'Kaltwasser': 'Cold water', 'WW gezapft': 'DHW tapped', 'WW-Pumpe': 'DHW pump', 'HK-Pumpe': 'Heating pump', 'Zenner-VL': 'Zenner flow',
     'Kessel': 'Vessel', 'VL nach Wendel': 'Flow after coil', 'Heizkreise': 'Heating circuits',
     '3 Wohnungen': '3 apartments', 'Batterie (Dyness) ▸': 'Battery (Dyness) ▸', 'Energieklasse C': 'EU energy class C', 'Höhe 1988 mm': 'height 1988 mm', '856 L · Verlust 128 W': '856 L · loss 128 W', 'Zenner gesamt': 'Zenner total', 'VL': 'Sup', 'RL': 'Ret', 'Zenner-RL': 'Zenner return',
     'Solarthermie': 'Solar thermal', 'WarmWasser Anteil': 'DHW share', '· Heizkreise': '· circuits',
-    'WW = Zenner gesamt × (VL − Kessel) / (VL − RL) · Puffer + Solar = WW + HK':
-        'DHW = total × (flow − vessel) / (flow − return) · buffer + solar = DHW + HC',
+    'WW = Zenner gesamt × (VL − Kessel) / (VL − RL) · Puffer = WW + HK':
+        'DHW = total × (flow − vessel) / (flow − return) · buffer = DHW + HC',
     'Flow Ø 30 Tage': 'Flow Ø 30 days',
     'Dyness OpenAPI, alle 10 min': 'Dyness OpenAPI, every 10 min',
     '◂ Wärmepumpe': '◂ Heat pump', 'Victron (Venus) ▸': 'Victron (Venus) ▸', 'STACK100 · 13 Module': 'STACK100 · 13 modules', 'Ladezustand': 'State of charge',
@@ -350,11 +352,22 @@ value(280, 410, 'heat_pump_inlet_temp', '°C', 1, 15, 'normal', 'middle')
 # DHW boiler with coils
 tank(720, 190, 650, 100, 20, BOILER, 'dhw_temp', 'dhw')
 text(852, 215, 'WW-Boiler', 16, 'bold')
-text(720, 525, '269 L', 18, 'bold', 'middle')
+text(852, 238, '269 L', 15, 'bold')
+# since 12/2026 (solar thermal removed): lower coil S1 in series behind the upper coil S2, heat pump/buffer only
 shape('path', {'d': coil(720, 245, 445, 70, 6), 'fill': 'none', 'stroke': MUTED, 'stroke-width': 4}, 'buffer_tank_temp', temp_ranges('stroke'))
-shape('path', {'d': coil(720, 575, 625, 55, 2), 'fill': 'none', 'stroke': MUTED, 'stroke-width': 4}, 'solar_temp', temp_ranges('stroke'))
-text(720, 475, 'Puffer-Wendel', 13, anchor='middle', fill=MUTED)
-text(720, 648, 'Solar-Wendel', 13, anchor='middle', fill=MUTED)
+pipe('M720,445 L838,445 L838,575 L720,575', 'coil_outlet_temp', 4)  # series link outside the boiler, like the real connections
+shape('path', {'d': coil(720, 575, 625, 55, 2), 'fill': 'none', 'stroke': MUTED, 'stroke-width': 4}, 'coil_outlet_temp', temp_ranges('stroke'))
+text(708, 480, 'Wendel oben', 13, anchor='end', fill=MUTED)
+text(720, 648, 'Wendel unten', 13, anchor='middle', fill=MUTED)
+# immersion heater between the coils (since 2026-12-06, 3 x 1500 W star, own bimetal thermostat; see rep_heizstab.py)
+shape('rect', {'x': 600, 'y': 496, 'width': 22, 'height': 28, 'rx': 3, 'fill': '#3a3a3a', 'stroke': STROKE, 'stroke-width': 1.2})
+shape('path', {'d': 'M622,503 L774,503 A7,7 0 0 1 774,517 L622,517', 'fill': 'none', 'stroke': '#d0603a', 'stroke-width': 4, 'stroke-linecap': 'round'})
+shape('path', {'d': 'M622,510 L766,510', 'fill': 'none', 'stroke': '#d0603a', 'stroke-width': 2})
+# electric energy of the last 24 h (ww_api.php heater_energy_24h = element on-hours x 1.5 kW)
+value(596, 548, 'heater_energy_24h', 'kWh / 24 h', 1, 15, 'bold', 'end')
+value(596, 568, 'heater_switch_on_24h', 'Schaltungen / 24 h', None, 13, 'normal', 'end', fill=MUTED)
+text(630, 540, 'Heizstab 3×1,5 kW', 12, fill=MUTED)
+text(630, 555, 'Bimetall-Thermostat', 11, fill=MUTED)
 
 # tap and cold water
 pipe('M785,175 L785,95', 'dhw_temp', 5, role='dhw')
@@ -377,13 +390,13 @@ text(634, 114, 'Zenner-VL', anchor='end')
 pump(560, 210, 'dhw_pump_on', 'up')
 text(540, 215, 'WW-Pumpe', 13, anchor='end', fill=MUTED)
 value(640, 114, 'zenner_supply_temp', '°C · DN25', None, 15, 'normal')
-pipe('M720,445 L720,460 M720,460 L1240,460 L1240,335 L1290,335', 'heating_supply_temp')
-shape('rect', {'x': 845, 'y': 432, 'width': 60, 'height': 56, 'rx': 6, 'fill': BOILER, 'stroke': STROKE, 'stroke-width': 1.2},
+pipe('M720,625 L960,625 L960,460 L1240,460 L1240,335 L1290,335', 'heating_supply_temp')
+shape('rect', {'x': 845, 'y': 597, 'width': 60, 'height': 56, 'rx': 6, 'fill': BOILER, 'stroke': STROKE, 'stroke-width': 1.2},
       'coil_outlet_temp', temp_ranges('fill'))
-shape('line', {'x1': 875, 'y1': 488, 'x2': 875, 'y2': 505, 'stroke': STROKE})
-shape('circle', {'cx': 875, 'cy': 505, 'r': 4, 'fill': STROKE})
-text(875, 526, 'Kessel', anchor='middle')
-value(875, 550, 'coil_outlet_temp', '°C', 1, anchor='middle')
+shape('line', {'x1': 875, 'y1': 597, 'x2': 875, 'y2': 580, 'stroke': STROKE})
+shape('circle', {'cx': 875, 'cy': 580, 'r': 4, 'fill': STROKE})
+text(875, 548, 'Kessel', anchor='middle')
+value(875, 572, 'coil_outlet_temp', '°C', 1, anchor='middle')
 shape('circle', {'cx': 985, 'cy': 460, 'r': 7, 'fill': ZEN, 'stroke': STROKE})
 text(915, 444, 'VL nach Wendel')
 value(1033, 444, 'heating_supply_temp', '°C (SPS)', 1, 15, 'normal')
@@ -410,13 +423,8 @@ text(1394, 605, 'Zenner-RL', 13, fill=MUTED)
 pump(1380, 410, 'heating_pump_on', 'down')
 text(1360, 415, 'HK-Pumpe', 13, anchor='end', fill=MUTED)
 
-# solar
-box(1080, 580, 230, 100, SOL)
-text(1195, 610, 'Solarthermie', 16, 'bold', 'middle')
-value(1195, 640, 'solar_temp', '°C', 1, anchor='middle')
-text(1195, 665, 'temp_solar', 13, anchor='middle', fill=MUTED)
-pipe('M1080,610 L930,610 L930,575 L720,575', 'solar_temp', 4)
-pipe('M720,625 L910,625 L910,655 L1080,655', None, 4, hexc(trgb(30, 'rl')))
+# solar thermal removed 12/2026
+text(1000, 680, 'Solarthermie abgebaut 12/2026 · untere Wendel in Reihe', 13, fill=MUTED)
 
 # result box
 box(1000, 70, 470, 150, NOTE, 10)
@@ -427,7 +435,7 @@ text(1015, 155, 'Zenner gesamt')
 value(1124, 155, 'power_total', 'kW', 1, 15, 'normal')
 text(1205, 155, '· Heizkreise')
 value(1290, 155, 'power_heating', 'kW (Ø 10 min)', 1, 15, 'normal')
-text(1015, 177, 'WW = Zenner gesamt × (VL − Kessel) / (VL − RL) · Puffer + Solar = WW + HK', 13, fill=MUTED)
+text(1015, 177, 'WW = Zenner gesamt × (VL − Kessel) / (VL − RL) · Puffer = WW + HK', 13, fill=MUTED)
 text(1015, 199, 'Flow Ø 30 Tage', 13, fill=MUTED)
 value(1112, 199, 'zenner_flow_avg30d', 'l/min', 1, 13, 'normal', fill=MUTED)
 
